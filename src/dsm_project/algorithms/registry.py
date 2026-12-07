@@ -7,6 +7,7 @@ from typing import Any
 
 from dsm_project.algorithms.linear import BatchLinearRegressor
 from dsm_project.algorithms.student.linear_regression import LeastSquaresRegressor
+from dsm_project.algorithms.student.logistic import LogisticRegressionClassifier
 
 EstimatorFactory = Callable[..., Any]
 
@@ -16,6 +17,7 @@ EstimatorFactory = Callable[..., Any]
 STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "batch_linear_regression": BatchLinearRegressor,
     "least_squares_regression": LeastSquaresRegressor,
+    "logistic_regression": LogisticRegressionClassifier,
 }
 
 
