@@ -82,3 +82,42 @@ class ExampleRegressor:
         array = validate_features(features, n_features=self.n_features_in_)
         return np.full(array.shape[0], self.mean_)
 ```
+
+## DBSCAN (`dbscan.py`, Brendan)
+
+`DBSCANClustering(eps=0.5, min_samples=5)` finds clusters as dense regions and labels points in sparse regions as noise (`-1`). It does not need the number of clusters in advance, and it can find clusters of any shape.
+
+| Point type | Meaning |
+| --- | --- |
+| Core | At least `min_samples` points, counting itself, lie within distance `eps` |
+| Border | Not core, but within `eps` of a core point; joins that core point's cluster |
+| Noise | Neither core nor border; labeled `-1` |
+
+```python
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from dsm_project.algorithms.student.dbscan import DBSCANClustering
+
+model = make_pipeline(StandardScaler(), DBSCANClustering(eps=2.0, min_samples=5))
+labels = model.fit_predict(features)
+```
+
+After fitting, the model has these attributes:
+
+- `labels_`
+- `core_sample_indices_`
+- `components_` (the core points)
+- `n_clusters_`
+- `n_noise_`
+- `fitted_eps_`
+
+`predict` assigns a new point to the cluster of its nearest core point if that point is within `eps`, and otherwise returns `-1`. This is an extension: classic DBSCAN only labels the rows it was fitted on.
+
+Tests check the labels against scikit-learn's `DBSCAN`; they match exactly. Neighbor search compares all pairs of points, which takes `O(n^2 p)` time. That is fine for thousands of rows, but not millions.
+
+**Limitations:**
+
+- One `eps` cannot fit clusters of very different densities.
+- Distances mix units, so scale the features first.
+- To choose `eps`, use a k-distance plot.
