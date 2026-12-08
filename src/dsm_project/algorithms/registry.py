@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from dsm_project.algorithms.linear import BatchLinearRegressor
+from dsm_project.algorithms.student.boosting import AdaBoostStumpClassifier
 from dsm_project.algorithms.student.dbscan import DBSCANClustering
 from dsm_project.algorithms.student.linear_regression import LeastSquaresRegressor
 from dsm_project.algorithms.student.logistic import LogisticRegressionClassifier
@@ -20,6 +21,7 @@ STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "least_squares_regression": LeastSquaresRegressor,
     "logistic_regression": LogisticRegressionClassifier,
     "dbscan": DBSCANClustering,
+    "adaboost": AdaBoostStumpClassifier,
 }
 
 

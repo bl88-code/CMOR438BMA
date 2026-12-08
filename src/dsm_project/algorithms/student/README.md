@@ -121,3 +121,42 @@ Tests check the labels against scikit-learn's `DBSCAN`; they match exactly. Neig
 - One `eps` cannot fit clusters of very different densities.
 - Distances mix units, so scale the features first.
 - To choose `eps`, use a k-distance plot.
+
+## AdaBoost (`boosting.py`, Brendan)
+
+`AdaBoostStumpClassifier(n_estimators=50, learning_rate=1.0)` is the project's additional ensemble method, alongside random forest. It trains one-question decision stumps one after another. Each new stump focuses on the points the earlier stumps got wrong, and the final prediction is a weighted vote.
+
+| Step | Rule (SAMME, Zhu et al., 2009) |
+| --- | --- |
+| Weighted error | `err = sum(w_i * [stump wrong on i]) / sum(w)` |
+| Vote weight | `alpha = learning_rate * (log((1 - err) / err) + log(K - 1))` |
+| Reweight | `w_i *= exp(alpha)` for each misclassified point, then normalize |
+| Predict | The class with the largest total vote; probabilities are `softmax(votes / (K - 1))` |
+
+```python
+from dsm_project.algorithms.student.boosting import AdaBoostStumpClassifier
+
+model = AdaBoostStumpClassifier(n_estimators=100, learning_rate=0.5).fit(X_train, y_train)
+model.predict_proba(X_valid)
+for stage_predictions in model.staged_predict(X_valid):  # learning curve
+    ...
+```
+
+After fitting, the model has these attributes:
+
+- `estimators_` (the stumps)
+- `estimator_weights_`
+- `estimator_errors_`
+- `feature_importances_`
+- `classes_`
+
+Each stump is chosen by weighted Gini impurity, which is the rule scikit-learn's depth-1 trees use. Because of that, tests can match scikit-learn's `AdaBoostClassifier` exactly: the same stumps, vote weights, predictions and probabilities.
+
+Training has no randomness, so the same data always gives the same model, and there is no `random_state`.
+
+Stumps live inside `boosting.py`, so this module does not depend on the CART trees.
+
+**Limitations:**
+
+- It is sensitive to label noise and outliers, because their weight keeps growing.
+- Interactions between features need many rounds.
