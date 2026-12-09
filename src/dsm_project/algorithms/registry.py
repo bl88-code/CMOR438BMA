@@ -13,6 +13,10 @@ from dsm_project.algorithms.student.kmeans import KMeansClustering
 from dsm_project.algorithms.student.linear_regression import LeastSquaresRegressor
 from dsm_project.algorithms.student.logistic import LogisticRegressionClassifier
 from dsm_project.algorithms.student.neighbors import KNNClassifier, KNNRegressor
+from dsm_project.algorithms.student.neural import (
+    NeuralNetworkClassifier,
+    NeuralNetworkRegressor,
+)
 from dsm_project.algorithms.student.pca import PCA
 from dsm_project.algorithms.student.trees import (
     DecisionTreeClassifier,
@@ -38,6 +42,8 @@ STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "adaboost": AdaBoostStumpClassifier,
     "pca": PCA,
     "kmeans": KMeansClustering,
+    "neural_network_classifier": NeuralNetworkClassifier,
+    "neural_network_regressor": NeuralNetworkRegressor,
 }
 
 
