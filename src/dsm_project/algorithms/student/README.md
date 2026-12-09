@@ -160,3 +160,32 @@ Stumps live inside `boosting.py`, so this module does not depend on the CART tre
 
 - It is sensitive to label noise and outliers, because their weight keeps growing.
 - Interactions between features need many rounds.
+
+## Decision trees (`trees.py`, Alex)
+
+`DecisionTreeClassifier` and `DecisionTreeRegressor` implement CART: each node asks one question, `x[feature] <= threshold`, chosen to make the two answers as pure as possible. A node stops splitting when it is pure or reaches a limit you set.
+
+| Estimator | Impurity | Leaf prediction |
+| --- | --- | --- |
+| `DecisionTreeClassifier(criterion="gini" or "entropy")` | Gini, or entropy in bits | Most common class; `predict_proba` gives the class shares |
+| `DecisionTreeRegressor` | Variance (squared error) | Mean target |
+
+```python
+from dsm_project.algorithms.student.trees import DecisionTreeClassifier
+
+model = DecisionTreeClassifier(max_depth=3, min_samples_leaf=5).fit(X_train, y_train)
+predictions = model.predict(X_test)
+```
+
+Fitted attributes: `classes_` (classifier only), `feature_`, `threshold_`, `children_left_`, `children_right_`, `value_`, `impurity_`, `n_node_samples_`, `feature_importances_`, `depth_`, `n_leaves_` and `node_count_`. Leaves are marked `-1`. `apply(X)` returns the leaf each row lands in.
+
+Plain CART is deterministic. `random_state` matters only when `max_features` is set below the number of features, which is how the random forest uses these trees.
+
+Tests check hand-computed trees, every split against a brute-force search, and exact agreement with scikit-learn's trees on data where the best split is unique.
+
+**Limitations:**
+
+- An unlimited tree memorizes the training data, so set `max_depth` or `min_samples_leaf`.
+- Splits are axis-aligned, so diagonal boundaries need many splits.
+- A regression tree cannot predict beyond the range of its training targets.
+- There is no pruning, sample weighting or missing-value support.
