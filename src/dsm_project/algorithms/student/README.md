@@ -222,3 +222,35 @@ Tests check hand-computed neighbors, exact matches, tie rules, a brute-force nei
 - Every prediction compares the query with all training rows, so large training sets are slow.
 - Irrelevant features add noise to the distances.
 - Only Euclidean distance and a single target column are supported.
+
+## Random forests (`forest.py`, Alex)
+
+`ForestClassifier` and `ForestRegressor` train many CART trees from `trees.py`, each on its own bootstrap sample (rows drawn with replacement) and with random feature subsets at every split, then average them. The classifier averages the trees' class shares and the regressor averages their predictions.
+
+| Option | Meaning |
+| --- | --- |
+| `n_estimators` | Number of trees |
+| `max_depth`, `min_samples_split`, `min_samples_leaf`, `min_impurity_decrease` | Stopping rules passed to every tree |
+| `max_features` | Features each split may examine: `"sqrt"` (classifier default), `None` for all (regressor default), `"log2"`, or a count |
+| `bootstrap` | Train each tree on a bootstrap sample (`True`) or on all rows (`False`) |
+| `oob_score` | Also compute `oob_score_`, accuracy (classifier) or R squared (regressor) measured on the rows each tree did not see |
+| `random_state` | Seed; draws one seed per tree from a single generator |
+
+```python
+from dsm_project.algorithms.student.forest import ForestClassifier
+
+forest = ForestClassifier(n_estimators=200, oob_score=True, random_state=438)
+forest.fit(X_train, y_train)
+print(forest.oob_score_, forest.feature_importances_)
+```
+
+A fixed `random_state` always gives the same forest. With `bootstrap=False` and `max_features=None`, a one-tree forest equals a single CART tree.
+
+Tests check hand-built bootstrap samples, averaging, the out-of-bag score, repeatability, and that accuracy and R squared stay within a stated tolerance of scikit-learn's random forests on noisy problems. Exact agreement is not possible because the two libraries draw different random trees.
+
+**Limitations:**
+
+- Many deep trees use more time and memory than one tree, and a forest is hard to read.
+- Impurity-based `feature_importances_` favor features with many distinct values and can mislead when features are correlated.
+- Averaging trees cannot predict outside the range of the training targets.
+- There is no sample weighting, class weighting or missing-value support.
