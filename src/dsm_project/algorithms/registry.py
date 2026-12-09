@@ -8,6 +8,7 @@ from typing import Any
 from dsm_project.algorithms.linear import BatchLinearRegressor
 from dsm_project.algorithms.student.boosting import AdaBoostStumpClassifier
 from dsm_project.algorithms.student.dbscan import DBSCANClustering
+from dsm_project.algorithms.student.kmeans import KMeansClustering
 from dsm_project.algorithms.student.linear_regression import LeastSquaresRegressor
 from dsm_project.algorithms.student.logistic import LogisticRegressionClassifier
 from dsm_project.algorithms.student.pca import PCA
@@ -24,6 +25,7 @@ STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "dbscan": DBSCANClustering,
     "adaboost": AdaBoostStumpClassifier,
     "pca": PCA,
+    "kmeans": KMeansClustering,
 }
 
 
