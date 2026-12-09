@@ -161,6 +161,77 @@ Stumps live inside `boosting.py`, so this module does not depend on the CART tre
 - It is sensitive to label noise and outliers, because their weight keeps growing.
 - Interactions between features need many rounds.
 
+
+## Principal component analysis (`pca.py`, MJ)
+
+`PCA` implements principal component analysis using NumPy
+and singular value decomposition (SVD). The algorithm
+centers the input features and identifies orthogonal
+directions that maximize explained variance.
+
+| Option | Meaning |
+| --- | --- |
+| `n_components` | Number of principal components to retain; `None` retains all available components |
+
+The implementation supports dimensionality reduction,
+reconstruction of original features, and explained variance
+analysis. Component signs are standardized for deterministic
+interpretation.
+
+```python
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from dsm_project.algorithms.student.pca import PCA
+
+model = make_pipeline(
+    StandardScaler(),
+    PCA(n_components=2),
+)
+
+transformed = model.fit_transform(X)
+```
+
+Public methods:
+
+- `fit`
+- `transform`
+- `fit_transform`
+- `inverse_transform`
+
+Fitted attributes:
+
+- `mean_`
+- `components_`
+- `singular_values_`
+- `explained_variance_`
+- `explained_variance_ratio_`
+- `n_components_`
+- `n_features_in_`
+- `n_samples_`
+
+**Verification:**
+
+- Hand-computed mathematical examples.
+- Orthogonality of principal components.
+- Explained variance and variance ratio calculations.
+- Reconstruction accuracy.
+- Comparisons with scikit-learn's PCA implementation.
+- Constant-feature and rank-deficient data handling.
+- Input validation and fitted-state checks.
+- Estimator cloning, pipeline, and registry compatibility.
+
+**Limitations:**
+
+- PCA captures linear relationships only.
+- Features are centered but not automatically standardized.
+- Principal components maximize variance rather than
+  predictive relevance.
+- The implementation uses full SVD rather than randomized
+  or incremental decomposition.
+- Missing and nonfinite values are not supported.
+
+
 ## Decision trees (`trees.py`, Alex)
 
 `DecisionTreeClassifier` and `DecisionTreeRegressor` implement CART: each node asks one question, `x[feature] <= threshold`, chosen to make the two answers as pure as possible. A node stops splitting when it is pure or reaches a limit you set.
@@ -254,3 +325,187 @@ Tests check hand-built bootstrap samples, averaging, the out-of-bag score, repea
 - Impurity-based `feature_importances_` favor features with many distinct values and can mislead when features are correlated.
 - Averaging trees cannot predict outside the range of the training targets.
 - There is no sample weighting, class weighting or missing-value support.
+
+
+## K-means clustering (`kmeans.py`, MJ)
+
+`KMeansClustering` implements Lloyd's K-means clustering
+algorithm using NumPy. The algorithm partitions observations
+into clusters by minimizing the within-cluster sum of
+squared Euclidean distances.
+
+| Option | Meaning |
+| --- | --- |
+| `n_clusters` | Number of cluster centers |
+| `max_iter` | Maximum iterations per initialization |
+| `tol` | Absolute centroid movement tolerance |
+| `n_init` | Number of independent initializations |
+| `random_state` | Seed or local NumPy random generator |
+
+The implementation uses K-means++ initialization,
+nearest-centroid assignment, and iterative centroid updates.
+Empty clusters are reinitialized using observations farthest
+from their assigned centers. Multiple independent runs are
+performed, and the solution with the lowest inertia is retained.
+
+```python
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from dsm_project.algorithms.student.kmeans import (
+    KMeansClustering,
+)
+
+model = make_pipeline(
+    StandardScaler(),
+    KMeansClustering(
+        n_clusters=3,
+        n_init=10,
+        random_state=438,
+    ),
+)
+
+labels = model.fit_predict(X)
+```
+
+Public methods:
+
+- `fit`
+- `predict`
+- `fit_predict`
+- `transform`
+- `score`
+
+Fitted attributes:
+
+- `cluster_centers_`
+- `labels_`
+- `inertia_`
+- `n_iter_`
+- `converged_`
+- `n_features_in_`
+- `n_clusters_`
+- `n_occupied_clusters_`
+
+**Verification:**
+
+- Hand-computed centroid and inertia calculations.
+- Nearest-centroid assignment and distance calculations.
+- Comparisons with scikit-learn's KMeans implementation.
+- Adjusted Rand index comparisons on separated clusters.
+- K-means++ initialization and multiple-start behavior.
+- Empty-cluster and duplicate-observation handling.
+- Convergence and iteration-limit behavior.
+- Random seed reproducibility.
+- Input validation and fitted-state checks.
+- Estimator cloning, pipeline, and registry compatibility.
+
+**Limitations:**
+
+- The number of clusters must be specified beforehand.
+- Optimization is nonconvex and does not guarantee a
+  globally optimal clustering solution.
+- Euclidean distance makes clustering sensitive to
+  feature scaling and outliers.
+- K-means generally favors compact, approximately
+  spherical clusters.
+- Duplicate observations may result in fewer occupied
+  clusters than requested.
+- Early termination may leave centroids that are not the
+  exact means of the final assigned observations.
+- The absolute convergence tolerance differs from
+  scikit-learn's tolerance convention.
+- Missing and nonfinite values are not supported.
+
+
+## Neural networks (`neural.py`, MJ)
+
+`NeuralNetworkClassifier` and `NeuralNetworkRegressor`
+implement fully connected multilayer perceptrons using NumPy.
+Each layer applies an affine transformation followed by a
+nonlinear activation, except for the output layer.
+
+Classification uses softmax cross-entropy, while regression
+uses a linear output and half the mean squared error.
+
+| Option | Meaning |
+| --- | --- |
+| `hidden_layer_sizes` | Tuple of hidden-layer widths |
+| `activation` | ReLU or tanh |
+| `learning_rate` | Gradient-descent step size |
+| `max_iterations` | Maximum training epochs |
+| `tolerance` | Full-data gradient norm stopping threshold |
+| `l2_penalty` | L2 weight regularization strength |
+| `batch_size` | Observations per gradient update |
+| `random_state` | Seed or local NumPy random generator |
+
+Weights use He initialization for ReLU hidden layers and
+Xavier initialization for tanh and output layers. Analytical
+backpropagation computes gradients, and shuffled mini-batch
+gradient descent updates weights and biases.
+
+```python
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from dsm_project.algorithms.student.neural import (
+    NeuralNetworkClassifier,
+)
+
+model = make_pipeline(
+    StandardScaler(),
+    NeuralNetworkClassifier(
+        hidden_layer_sizes=(24, 12),
+        random_state=438,
+    ),
+)
+
+model.fit(X_train, y_train)
+predictions = model.predict(X_valid)
+```
+
+Common fitted attributes:
+
+- `coefs_`
+- `intercepts_`
+- `loss_history_`
+- `loss_`
+- `gradient_norm_`
+- `n_iter_`
+- `converged_`
+- `n_features_in_`
+- `n_layers_`
+- `n_outputs_`
+- `activation_`
+
+The classifier additionally exposes `classes_`,
+`predict_proba`, and `decision_function`.
+
+**Verification:**
+
+- Hand-computed forward propagation, losses, and gradients.
+- Finite-difference checks of 156 weight and bias derivatives
+  across classification, regression, ReLU, and tanh.
+- Maximum observed absolute gradient error of 5.341e-11.
+- Perfect classification of the nonlinear XOR problem.
+- Analytical regression recovery of y = 3x + 2.
+- Held-out comparisons with scikit-learn's MLPClassifier
+  and MLPRegressor.
+- Reproducibility, numerical stability, input validation,
+  cloning, and pipeline compatibility.
+
+Exact agreement with scikit-learn is not expected because
+initialization and stopping conventions differ.
+
+**Limitations:**
+
+- Neural network optimization is nonconvex and does not
+  guarantee a global optimum.
+- Feature scaling is important and should be performed
+  within a training pipeline.
+- Training is sensitive to architecture, initialization,
+  learning rate, and regularization.
+- There is no momentum, Adam optimizer, dropout, sample
+  weighting, or missing-value support.
+- Regression supports a single continuous target.
+- Reaching the iteration limit does not imply convergence.
