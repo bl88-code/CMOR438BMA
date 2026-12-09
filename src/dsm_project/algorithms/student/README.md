@@ -189,3 +189,36 @@ Tests check hand-computed trees, every split against a brute-force search, and e
 - Splits are axis-aligned, so diagonal boundaries need many splits.
 - A regression tree cannot predict beyond the range of its training targets.
 - There is no pruning, sample weighting or missing-value support.
+
+## k-nearest neighbors (`neighbors.py`, Alex)
+
+`KNNClassifier` and `KNNRegressor` store the training data and predict from the `k` closest training points by Euclidean distance. The classifier takes a (weighted) vote and the regressor takes a (weighted) mean.
+
+| Option | Meaning |
+| --- | --- |
+| `n_neighbors` | How many neighbors to use, from 1 up to the number of training rows |
+| `weights="uniform"` | Every neighbor counts equally |
+| `weights="distance"` | Closer neighbors count more (weight `1 / distance`); a query that lands exactly on a training point is decided by that point alone |
+
+```python
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from dsm_project.algorithms.student.neighbors import KNNClassifier
+
+model = make_pipeline(StandardScaler(), KNNClassifier(n_neighbors=5, weights="distance"))
+model.fit(X_train, y_train)
+```
+
+`kneighbors(X)` returns the distances and training-row indices of each query's neighbors, nearest first.
+
+**Tie rules.** Equally far points keep training order, so the earlier row wins. Exactly tied class votes go to the class that sorts first in `classes_`. The algorithm is deterministic, so there is no `random_state`.
+
+Tests check hand-computed neighbors, exact matches, tie rules, a brute-force neighbor search, and exact agreement with scikit-learn's `KNeighborsClassifier` and `KNeighborsRegressor`.
+
+**Limitations:**
+
+- Features are used as given, so a feature with large numbers dominates the distance. Scale first (as above) unless the units are comparable.
+- Every prediction compares the query with all training rows, so large training sets are slow.
+- Irrelevant features add noise to the distances.
+- Only Euclidean distance and a single target column are supported.

@@ -11,6 +11,7 @@ from dsm_project.algorithms.student.dbscan import DBSCANClustering
 from dsm_project.algorithms.student.kmeans import KMeansClustering
 from dsm_project.algorithms.student.linear_regression import LeastSquaresRegressor
 from dsm_project.algorithms.student.logistic import LogisticRegressionClassifier
+from dsm_project.algorithms.student.neighbors import KNNClassifier, KNNRegressor
 from dsm_project.algorithms.student.pca import PCA
 from dsm_project.algorithms.student.trees import (
     DecisionTreeClassifier,
@@ -26,6 +27,8 @@ STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "batch_linear_regression": BatchLinearRegressor,
     "least_squares_regression": LeastSquaresRegressor,
     "logistic_regression": LogisticRegressionClassifier,
+    "knn_classifier": KNNClassifier,
+    "knn_regressor": KNNRegressor,
     "decision_tree_classifier": DecisionTreeClassifier,
     "decision_tree_regressor": DecisionTreeRegressor,
     "dbscan": DBSCANClustering,
