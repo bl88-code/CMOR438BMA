@@ -1,0 +1,28 @@
+[project]
+name = "Statcast batted-ball outcomes"
+intended_user = "A baseball analyst judging the quality of contact"
+
+[dataset]
+adapter = "csv"
+name = "MLB Statcast batted balls, 2023-2025 regular seasons (seeded sample)"
+source = "Baseball Savant Statcast search (baseballsavant.mlb.com), scraped with the baseballr package; sample built by scripts/build_statcast_tables.py"
+license = "Used with permission; see docs/DATASET_CARD.md"
+path = "data/statcast/batted_balls.csv"
+observation_unit = "One regular-season ball put in play"
+identifier = "batted_ball_id"
+feature_columns = ["launch_speed", "launch_angle", "pull_angle"]
+
+[tasks.regression]
+name = "Batted-ball distance from contact quality"
+target = "distance"
+metric = "root_mean_squared_error"
+
+[tasks.classification]
+name = "Hit probability from contact quality"
+target = "hit"
+positive_event = "The ball in play becomes a single, double, triple or home run"
+metric = "log_loss"
+
+[split]
+random_state = 438
+test_fraction = 0.25

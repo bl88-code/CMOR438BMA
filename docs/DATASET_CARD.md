@@ -1,109 +1,92 @@
 # Dataset card
 
-This project uses two public datasets. Both ship inside scikit-learn and load
-through `dsm_project.data.project_datasets`, so no file is downloaded and no
-data is stored in this repository. Column-by-column descriptions are in that
-module's `DIABETES_DOCUMENTATION` and `BREAST_CANCER_DOCUMENTATION`.
+The project notebooks use **MLB Statcast** pitch-tracking data from the 2023, 2024 and 2025 regular seasons. The repository holds two seeded samples, built from the full data by `scripts/build_statcast_tables.py`:
 
-| | Diabetes progression | Breast Cancer Wisconsin (Diagnostic) |
+| | Batted balls | Pitches |
 | --- | --- | --- |
-| Used in | `notebooks/01-regression-diabetes-progression.ipynb` | `notebooks/02-classification-breast-cancer-diagnosis.ipynb`, `notebooks/03-unsupervised-structure-in-tumor-measurements.ipynb` |
-| Loader | `load_diabetes_progression()` | `load_breast_cancer_diagnosis()` |
-| Rows x features | 442 x 10 | 569 x 30 |
-| Target | `progression` (regression) | `malignant` (1 = malignant, 0 = benign) |
+| File | `data/statcast/batted_balls.csv` | `data/statcast/pitches.csv` |
+| Config | `configs/statcast_batted_balls.toml` | `configs/statcast_pitches.toml` |
+| Rows | 30,000 (10,000 per season) | 30,000 (10,000 per season) |
+| One row | A regular-season ball put in play | A regular-season pitch of one of nine common types |
+| Features | `launch_speed`, `launch_angle`, `pull_angle` | `release_speed`, `spin_rate`, `arm_side_break`, `induced_vertical_break` |
+| Targets | `hit` (classification), `distance` (regression) | None (unsupervised). `pitch_type` is kept only to evaluate clusters. |
+| Used in | Notebooks 01–06 | Notebooks 07–08 |
+
+Two scikit-learn datasets from the team's first plan are still in the package but unused by the notebooks. They are described at the end.
 
 ## Identity and provenance
 
-### Diabetes progression
-
-- **Dataset name:** Diabetes data from Efron, Hastie, Johnstone and Tibshirani (2004).
-- **Source owner:** the authors of the paper below. The page cited by scikit-learn, <https://www4.stat.ncsu.edu/~boos/var.select/diabetes.html>, says the data came from Trevor Hastie's LARS software page and the R package `lars`.
-- **Citation:** Efron, B., Hastie, T., Johnstone, I. and Tibshirani, R. (2004). Least Angle Regression. *Annals of Statistics*, 32(2), 407-499.
-- **Retrieval method and date:** `sklearn.datasets.load_diabetes(as_frame=True, scaled=False)` from the copy bundled with scikit-learn (version 1.9.1 in `uv.lock` at the time of writing). The source pages were checked on 2026-12-03.
-- **License or access agreement:** **not stated.** We checked three places on 2026-12-03 and none of them states a license or terms of use:
-  - the source page
-  - scikit-learn's dataset documentation (its BSD license covers the software, not this data)
-  - the paper
-
-  We use the data only for non-commercial coursework, with citation, and we don't redistribute it.
-- **Immutable version:** pinned by the locked scikit-learn version in `uv.lock`. Tests check that our loader matches scikit-learn's copy exactly, with 442 rows and a target ranging from 25 to 346.
-
-### Breast Cancer Wisconsin (Diagnostic)
-
-- **Dataset name:** Breast Cancer Wisconsin (Diagnostic).
-- **Source owner:** UCI Machine Learning Repository. Creators: W. H. Wolberg, W. N. Street and O. L. Mangasarian, University of Wisconsin. Donated to UCI on 1995-10-31.
-- **Citation:** Wolberg, W., Mangasarian, O., Street, N. and Street, W. (1993). Breast Cancer Wisconsin (Diagnostic) [Dataset]. UCI Machine Learning Repository. <https://doi.org/10.24432/C5DW2B>
-- **Retrieval method and date:** `sklearn.datasets.load_breast_cancer(as_frame=True)`, which scikit-learn describes as a copy of the UCI dataset. Source page checked on 2026-12-03: <https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic>
-- **License or access agreement:** Creative Commons Attribution 4.0 International (CC BY 4.0), as stated on the UCI page. It allows sharing and adaptation with credit, and we give that credit here and in the notebooks.
-- **Immutable version:** UCI DOI 10.24432/C5DW2B, plus the locked scikit-learn version. Tests check 569 rows, 212 malignant and 357 benign, with features identical to scikit-learn's copy.
+- **Dataset name:** MLB Statcast pitch-level data, 2023–2025 regular seasons.
+- **Source owner:** Major League Baseball (MLB Advanced Media). Statcast measures every pitch and batted ball in MLB parks; the data is published through Baseball Savant, <https://baseballsavant.mlb.com>.
+- **Retrieval method:** Brendan scraped every regular-season pitch from Baseball Savant's Statcast search with the R package `baseballr` (`statcast_search`), one week at a time, with retries. The combined file has 1,993,150 rows and 120 columns, one of them a row number added by R (about 1.4 GB). It was saved on 2026-02-20.
+- **License or access agreement:** used with permission. Permission granted by MLB Advanced Media, March 2nd 2026. Statcast data remains the property of MLB Advanced Media. We use it for this course project only.
+- **Immutable version:** the committed tables are fixed files. Rebuilding them from the same full file with `scripts/build_statcast_tables.py` gives byte-identical output (seed 438, `uv.lock` versions). Baseball Savant can revise past data, so a fresh scrape may differ slightly.
 
 ## Observation and sampling
 
-### Diabetes progression
-
-- **One row:** one diabetes patient. It holds measurements taken at baseline and a disease-progression score one year later.
-- **Population:** 442 patients from one published study. The recruitment method, location and dates are not described in the sources we checked.
-- **Dependence:** each patient appears once. No time, site or batch information is given, so we treat rows as independent and split them at random.
-- **Boundaries:** the target is measured one year after the features, so every feature is available at prediction time.
-
-### Breast Cancer Wisconsin (Diagnostic)
-
-- **One row:** one breast mass. Its features come from a digitized image of a fine-needle aspirate (FNA) and describe the cell nuclei in that image.
-- **Population:** patients seen at the University of Wisconsin Hospitals in the early 1990s.
-- **Dependence:** the sources do not say whether any patient has more than one mass, so we assume rows are independent. That is a limitation, not a verified fact.
-- **Boundaries:** none are recorded (no dates or sites). We split at random, stratified by diagnosis.
+- **Population:** all regular-season MLB pitches, 2023–2025. The full file has 666,773 pitches in 2023, 662,933 in 2024 and 663,444 in 2025, from 7,276 games, 1,292 pitchers and 910 batters. Spring training and postseason games are excluded.
+- **Batted balls:** of 348,107 balls in play in the full file, 0.4% lack exit velocity, launch angle, distance or landing coordinates and are dropped. 10,000 of the rest are drawn at random from each season.
+- **Pitches:** pitches of the nine types with at least 30,000 pitches across the three seasons are kept: four-seam fastball (FF), sinker (SI), cutter (FC), slider (SL), sweeper (ST), curveball (CU), knuckle curve (KC), changeup (CH) and splitter (FS). Rarer types are dropped. So are the under 1% of pitches missing velocity, spin or movement. 10,000 are drawn at random from each season.
+- **Sampling:** simple random sampling within each season with seed 438. Each sample is about 9% of a season's eligible batted balls and 1.5% of its pitches, so the samples represent each season as a whole but not any one player in detail.
+- **Dependence:** rows from the same game, batter or pitcher are related. Notebooks split by season (train 2023, validate 2024, test 2025), so no game appears on both sides of a split.
+- **Boundaries:** every feature is measured at the moment of release or contact, before the outcome is known.
 
 ## Schema and measurement
 
-### Diabetes progression
+### Batted balls (`data/statcast/batted_balls.csv`)
 
-| Column | Meaning and units |
-| --- | --- |
-| `patient_id` | Row number added by our loader (1-442) |
-| `age` | Age in years |
-| `sex` | Coded 1 or 2. **The source does not say which code is which.** |
-| `bmi` | Body mass index (kg/m²) |
-| `blood_pressure` | Average blood pressure. Units are not given. |
-| `total_cholesterol` | Total serum cholesterol (`s1`, tc) |
-| `ldl` | Low-density lipoproteins (`s2`) |
-| `hdl` | High-density lipoproteins (`s3`) |
-| `cholesterol_hdl_ratio` | Total cholesterol / HDL (`s4`, tch) |
-| `log_triglycerides` | `s5` (ltg). The source says "possibly" the log of serum triglycerides. |
-| `glucose` | Blood sugar level (`s6`, glu) |
-| `progression` | **Target:** a unitless disease-progression score one year after baseline |
+| Column | Meaning and units | Built from (raw Statcast column) |
+| --- | --- | --- |
+| `batted_ball_id` | Row number, 1–30,000 | Added by the build script |
+| `season` | 2023, 2024 or 2025 | `game_year` |
+| `game_pk` | MLB game ID | `game_pk` |
+| `batter`, `pitcher` | MLB player IDs. Never used as features. | `batter`, `pitcher` |
+| `batter_side`, `pitcher_throws` | `L` or `R` | `stand`, `p_throws` |
+| `launch_speed` | Exit velocity off the bat, mph | `launch_speed` |
+| `launch_angle` | Vertical angle off the bat, degrees; negative means into the ground | `launch_angle` |
+| `spray_angle` | Horizontal direction, degrees: 0 is straight up the middle, positive is toward right field | `hc_x`, `hc_y` (landing or fielding coordinates) |
+| `pull_angle` | `spray_angle` flipped for right-handed batters, so positive always means pulled | `spray_angle`, `stand` |
+| `hit` | **Target.** 1 if the ball became a single, double, triple or home run, else 0 | `events` |
+| `distance` | **Target.** Projected distance, feet | `hit_distance_sc` |
 
-- **Missing values:** none.
-- **Leakage risk:** scikit-learn's default copy (`scaled=True`) is centered and scaled using all 442 rows, which would let test rows shape the preprocessing. We load the raw values and fit any scaling inside a pipeline on training rows only.
+Spray angles beyond ±45° belong to balls caught in foul territory, such as pop-ups behind home plate. They are real, not errors.
 
-### Breast Cancer Wisconsin (Diagnostic)
+### Pitches (`data/statcast/pitches.csv`)
 
-Ten nucleus measurements, each summarized three ways, give 30 features:
+| Column | Meaning and units | Built from |
+| --- | --- | --- |
+| `pitch_id` | Row number, 1–30,000 | Added by the build script |
+| `season`, `game_pk`, `pitcher`, `pitcher_throws` | As above | As above |
+| `pitch_type` | MLB's pitch classification (one of the nine types above). **Held out:** used only to evaluate clusters after fitting. | `pitch_type` |
+| `release_speed` | Speed out of the hand, mph | `release_speed` |
+| `spin_rate` | Spin at release, rpm | `release_spin_rate` |
+| `arm_side_break` | Horizontal movement compared with a spinless pitch, inches. Positive means toward the pitcher's arm side, for both hands. | `pfx_x` (feet, catcher's view), times 12, sign flipped for right-handers |
+| `induced_vertical_break` | Vertical movement compared with a spinless pitch, inches. Positive means it drops less than gravity alone would make it. | `pfx_z` (feet), times 12 |
 
-- **Measurements:** radius, texture, perimeter, area, smoothness, compactness, concavity, concave points, symmetry and fractal dimension.
-- **Summaries:** `mean_*`, `*_error` (standard error) and `worst_*` (mean of the three largest values).
-
-Other columns:
-
-| Column | Meaning |
-| --- | --- |
-| `tumor_id` | Row number added by our loader (1-569) |
-| `malignant` | **Target:** 1 = malignant, 0 = benign. scikit-learn's coding is reversed (0 = malignant). We reverse it so the class we most need to find is the positive class. |
-| `diagnosis` | The same label as text, for plots and tables only. Never used as a feature. |
-
-- **Units:** not stated for the image measurements. They come from the image analysis, not from physical lengths we can verify.
-- **Missing values:** none.
-- **Leakage risk:** `malignant` and `diagnosis` are excluded from every task's feature list, and a test checks this. In clustering (notebook 03), the diagnosis is used only to evaluate clusters after fitting.
+- **Missing values:** none in either table; rows with missing values are dropped before sampling.
+- **Leakage risk:** the raw data includes the outcome and MLB's own estimates of it: `events`, `des`, `description`, `bb_type`, `estimated_ba_using_speedangle`, `estimated_woba_using_speedangle`, `estimated_slg_using_speedangle`, `woba_value`, `babip_value`, `iso_value`, `delta_run_exp` and `delta_home_win_exp`. The build script never copies them, and `tests/test_statcast_data.py` checks that they are absent. `distance` is never a feature for the `hit` task, because it is measured with the outcome.
 
 ## Data access and privacy
 
-- **Nothing to download or commit:** both datasets load from the installed scikit-learn package. No credentials are needed. CI uses the same offline copies, so no fixture file is needed.
-- **Privacy:** both datasets are public and contain no names or direct identifiers. Our `patient_id` and `tumor_id` columns are just row numbers. Even so, they are medical records, and we don't try to link them to any other data.
-- **Storage:** `data/local/` stays empty and ignored by Git.
+- **Committed:** only the two sampled tables (about 1.8 MB and 1.5 MB) and the configs. CI and the notebooks use these, so no download or credentials are needed.
+- **Not committed:** the full Statcast file. It belongs in `data/local/`, which Git ignores. `data/README.md` explains how to get it and rebuild the tables.
+- **Privacy:** the data describes on-field events in public games involving public figures. Player IDs are MLB's public IDs. The tables hold no personal information beyond that, and we don't link them to other data about players.
 
 ## Representativeness and limitations
 
-- **Small, single-source samples.** These are one study (diabetes) and one hospital in the early 1990s (breast cancer). Results are not evidence about other populations, clinics, imaging equipment or time periods.
-- **Class imbalance.** The breast cancer data is 37% malignant and 63% benign. Notebook 02 reports recall for the malignant class and a majority-class baseline instead of relying on accuracy alone.
-- **Subgroups.** The diabetes data includes sex, coded without documentation. Notebook 01 checks errors by sex code but cannot interpret which group is which. The breast cancer data has no demographic columns, so fairness across groups cannot be checked.
-- **Label limitations.** The diabetes progression score is not defined in clinical units. The breast cancer labels come from the original study's diagnosis process, which we cannot audit.
-- **Not for clinical use.** These models are teaching examples. They must not be used to diagnose, screen or treat anyone.
+- **Three seasons of one league.** Results describe MLB in 2023–2025, after the 2023 rule changes (pitch clock, shift limits, bigger bases). They may not carry over to earlier seasons, other leagues or amateur baseball.
+- **Season drift.** The hit rate on balls in play is 33.2% in the 2023 sample, 31.6% in 2024 and 31.9% in 2025. Models fitted on 2023 face a slightly different 2024 and 2025.
+- **Class balance.** About 32% of balls in play are hits, so accuracy alone is a weak metric. Notebooks report log loss, ROC AUC and calibration.
+- **What the features leave out.** Hits also depend on fielders, positioning, park dimensions, weather and batter speed, none of which are in the batted-ball table. A model of `hit` from contact alone measures contact quality, not a player's skill or worth.
+- **Measurement.** Statcast values come from tracking systems and MLB's own processing. MLB's `pitch_type` labels are model-assisted classifications, not ground truth, so disagreement between a cluster and a label doesn't prove the cluster wrong.
+- **Mirroring.** `arm_side_break` puts left- and right-handers on one scale. It assumes the two sides are mirror images, which holds closely for common pitches (for example, sinkers average about +15 inches for both).
+- **Sampling.** 10,000 rows per season is enough for the methods taught here but too few to model individual players reliably.
+
+## Unused datasets kept in the package
+
+`dsm_project.data.project_datasets` still loads two datasets that ship with scikit-learn. They are tested by `tests/test_project_datasets.py` but not used by any notebook.
+
+- **Diabetes progression:** 442 patients, 10 baseline measurements, and a disease-progression score one year later. Efron, B., Hastie, T., Johnstone, I. and Tibshirani, R. (2004). Least Angle Regression. *Annals of Statistics*, 32(2), 407–499. No license is stated by the source pages, the paper or scikit-learn's documentation (checked 2026-12-03). Load with `load_diabetes_progression()`.
+- **Breast Cancer Wisconsin (Diagnostic):** 569 breast masses, 30 cell-nucleus image features, and a malignant or benign diagnosis. Wolberg, W., Mangasarian, O., Street, N. and Street, W. (1993), UCI Machine Learning Repository, <https://doi.org/10.24432/C5DW2B>, licensed CC BY 4.0. Load with `load_breast_cancer_diagnosis()`.
+
+Both are medical teaching datasets and must not be used to diagnose or treat anyone.
