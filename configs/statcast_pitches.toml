@@ -1,0 +1,21 @@
+[project]
+name = "Statcast pitch shapes"
+intended_user = "A pitching analyst grouping pitches by how they move"
+
+[dataset]
+adapter = "csv"
+name = "MLB Statcast pitches, 2023-2025 regular seasons (seeded sample)"
+source = "Baseball Savant Statcast search (baseballsavant.mlb.com), scraped with the baseballr package; sample built by scripts/build_statcast_tables.py"
+license = "Used with permission; see docs/DATASET_CARD.md"
+path = "data/statcast/pitches.csv"
+observation_unit = "One regular-season pitch of the nine common pitch types"
+identifier = "pitch_id"
+feature_columns = ["release_speed", "spin_rate", "arm_side_break", "induced_vertical_break"]
+
+[tasks.unsupervised]
+name = "Natural groups of pitch shapes"
+metric = "silhouette and agreement with labeled pitch types after fitting"
+
+[split]
+random_state = 438
+test_fraction = 0.25
