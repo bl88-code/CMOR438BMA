@@ -1,376 +1,224 @@
-# Data Science and Machine Learning Project Template
+# Batted Balls and Pitch Shapes: Machine Learning on MLB Statcast
 
-This is the starting repository for final projects in Rice University
-CMOR 438 / INDE 577. It is a small but complete machine-learning system that
-students extend throughout the semester. The goal is not merely to fit models
-in notebooks. The goal is to learn how mathematical ideas become tested,
-reviewed, reproducible, deployable, and observable software.
+CMOR 438 / INDE 577 final project (Rice University, Fall 2026) by team CMOR438BMA.
 
-> **The template supplies the production shell; your team supplies the
-> scientific and product substance.** You will bring your own data, implement
-> course algorithms, write tests, compare your work with trusted libraries,
-> and promote reviewed code through an experiment-to-production workflow.
+We implemented the course's machine-learning algorithms ourselves as a tested Python package (`dsm_project`), then used them in eight case-study notebooks on MLB Statcast data from the 2023–2025 seasons. Each notebook answers one baseball question, explains the method's mathematics, checks our implementation against scikit-learn, and evaluates it on a season the model has never seen.
 
-Read [`ASSIGNMENT.md`](ASSIGNMENT.md) before changing the template. It defines
-the final product and, in particular, what students must write in each guided
-algorithm or multi-algorithm case study.
+## Contents
 
-## What you inherit and what you own
+- [Goals](#goals)
+- [Results at a glance](#results-at-a-glance)
+- [Installation](#installation)
+- [Running the tests](#running-the-tests)
+- [Running the notebooks and examples](#running-the-notebooks-and-examples)
+- [Notebook and algorithm map](#notebook-and-algorithm-map)
+- [Package organization](#package-organization)
+- [Data sources and licenses](#data-sources-and-licenses)
+- [How we evaluate](#how-we-evaluate)
+- [Known limitations](#known-limitations)
+- [Team and contributions](#team-and-contributions)
+- [Repository map](#repository-map)
 
-The untouched template already runs this vertical slice:
+## Goals
 
-```text
-configuration
-    -> validated data adapter
-    -> declared learning task
-    -> reproducible reference experiment
-    -> versioned model artifact
-    -> prediction API and small browser client
-    -> structured logs, tests, container, and CI
-```
+1. **Implement the course algorithms from scratch.** Linear and logistic regression, k-nearest neighbors, classification and regression trees, random forests, AdaBoost, a neural network, PCA, k-means and DBSCAN. Each one validates its inputs, controls its randomness, documents its fitted state and is tested against hand-computed cases and scikit-learn.
+2. **Answer real questions with them.** Batted balls: how far will a ball travel, and how likely is it to become a hit? Pitches: do MLB pitch shapes form natural groups, and which pitches are unusual?
+3. **Evaluate honestly.** Every notebook fits on 2023, makes its choices on 2024 and reports 2025 once. It compares against simple baselines, reports uncertainty and looks for where the method fails.
 
-That working slice lets you observe production behavior before you change it.
-It is scaffolding, not the final project.
+## Results at a glance
 
-| The template gives you | Your team must add or replace |
-| --- | --- |
-| Package, configuration, and test structure | A specific user, question, and product contract |
-| A public offline wine-data example | Your own documented, lawful data boundary |
-| Simple baselines and one transparent linear-regression exemplar | Applicable course algorithms implemented by your team |
-| Clearly labeled scikit-learn reference experiments | Mathematical derivations and differential comparisons |
-| Artifact save/load contract | A justified model-selection and promotion decision |
-| FastAPI prediction service and minimal client | Product behavior useful to your intended user |
-| Logging, CI, container, and release workflows | Domain-specific monitoring, failure tests, and operations evidence |
+**Hit probability on the 2025 test season** (10,000 balls in play; lower log loss is better). All models use exit velocity, launch angle and `pull_angle`, and all are fitted on 2023. The notebooks tuned their models separately, so this table is context, not one controlled experiment.
 
-Calling a scikit-learn model does **not** satisfy an algorithm-implementation
-requirement. Reference models are measuring instruments: use them to check and
-compare student-authored code.
+| Model | Notebook | 2025 log loss |
+| --- | --- | --- |
+| Always predict the 2023 hit rate | all | 0.627 |
+| Logistic regression, raw features | [02](notebooks/02-logistic-regression-hit-probability.ipynb) | 0.592 |
+| Logistic regression, polynomial features | [02](notebooks/02-logistic-regression-hit-probability.ipynb) | 0.474 |
+| Neural network, (16, 8) hidden units | [06](notebooks/06-neural-network-hit-probability.ipynb) | 0.423 |
+| Single decision tree, depth 8 | [04](notebooks/04-trees-and-random-forest.ipynb) | 0.419 |
+| AdaBoost with engineered features, calibrated | [05](notebooks/05-adaboost-hit-classification.ipynb) | 0.415 |
+| K-nearest neighbors, k = 30 | [03](notebooks/03-knn-hit-probability.ipynb) | 0.385 |
+| Random forest, 200 trees, tuned on 2024 | [04](notebooks/04-trees-and-random-forest.ipynb) | **0.370** |
 
-## Before you begin
+**Batted-ball distance on 2025** ([notebook 01](notebooks/01-linear-regression-batted-ball-distance.ipynb)): the selected polynomial linear model has an RMSE of 29.4 ft, against 135.2 ft for predicting the mean and 98.5 ft for a plain straight-line fit. On 2024 validation, the regression tree and forest in [notebook 04](notebooks/04-trees-and-random-forest.ipynb) reach 15.7 ft and 13.7 ft.
 
-Install these tools:
+**Pitch shapes on 2025** ([notebooks 07](notebooks/07-pca-and-kmeans-pitch-shapes.ipynb) and [08](notebooks/08-dbscan-pitch-density.ipynb)): pitch shapes do not split into MLB's nine pitch types. K-means picks two broad families (adjusted Rand index 0.261 against MLB's labels). DBSCAN finds the same two dense cores and labels about 23% of pitches as noise, mostly curveballs, changeups, splitters and sweepers.
 
-- [Git](https://git-scm.com/);
-- [uv](https://docs.astral.sh/uv/);
-- [VS Code](https://code.visualstudio.com/) with the Python and Jupyter
-  extensions; and
-- a GitHub account.
+## Installation
 
-Docker is useful for the deployment milestone but is not required for the
-first setup. All commands below run in macOS Terminal, Linux shells, Windows
-PowerShell, and the VS Code terminal unless a platform-specific alternative is
-shown.
-
-## 1. Create your team's repository
-
-1. Click **Use this template** near the top of this GitHub page.
-2. Choose **Create a new repository**.
-3. Select the owner agreed upon by the team and give the repository a
-   descriptive product name.
-4. Clone the newly created repository. Do not clone this template and push
-   student work back to it.
+You need [Git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/). uv installs the pinned Python version (3.12 or newer) and the exact dependency versions in `uv.lock`. VS Code with the Python and Jupyter extensions is recommended for the notebooks.
 
 ```bash
-git clone YOUR-NEW-REPOSITORY-URL
-cd YOUR-NEW-REPOSITORY-NAME
-```
-
-Each teammate clones the same team repository. Do not create unrelated copies
-for each teammate.
-
-## 2. Build and verify the untouched environment
-
-Run these commands from the repository root:
-
-```bash
+git clone https://github.com/bl88-code/CMOR438BMA.git
+cd CMOR438BMA
 uv sync --locked
 uv run python scripts/setup_project.py
-uv run dsm-project verify
-uv run ruff check src tests scripts
-uv run pytest -q
 ```
 
-What those commands do:
+`uv sync --locked` creates `.venv` with the locked dependencies. `setup_project.py` checks the imports and installs the **DSM Project** Jupyter kernel that the notebooks use. No data download, credentials or environment variables are needed: the data the notebooks use is committed (see [Data sources and licenses](#data-sources-and-licenses)).
 
-- `uv sync --locked` creates `.venv` and installs the exact locked dependency
-  set. Do not activate the environment manually when using `uv run`.
-- `setup_project.py` verifies imports and installs the **DSM Project** notebook
-  kernel. It does not launch JupyterLab.
-- `dsm-project verify` exercises data, supervised, and unsupervised reference
-  paths.
-- Ruff checks Python quality; pytest checks units, integration boundaries, the
-  API, repository rules, and all example notebooks from clean kernels.
+The commands work in macOS and Linux terminals and in Windows PowerShell.
 
-In VS Code, open the repository folder—not merely an individual notebook. When
-opening a notebook, select the **DSM Project** kernel. Do not begin project work
-until the untouched template passes locally.
-
-## 3. Define the product before fitting a model
-
-Open a small issue for the proposal, then complete these documents in a branch:
-
-1. [`docs/PRODUCT_CONTRACT.md`](docs/PRODUCT_CONTRACT.md): intended user,
-   supported decision or investigation, prohibited uses, task-algorithm matrix,
-   evaluation rule, and system boundary.
-2. [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md): source, license, observation
-   unit, sampling process, fields, targets, sensitive attributes, and limits.
-3. [`docs/TEAM_OWNERSHIP.md`](docs/TEAM_OWNERSHIP.md): individual ownership and
-   shared review responsibilities.
-4. [`docs/decisions/0001-project-scope.md`](docs/decisions/0001-project-scope.md):
-   the first durable engineering decision.
-
-Be precise about what one row represents and what information exists at the
-moment a prediction or analysis would be made. Many apparent modeling successes
-are data leakage in disguise.
-
-## 4. Bring your own data safely
-
-The repository intentionally does not assume that student data can be
-published.
-
-Start with the cross-domain catalog in
-[`docs/PUBLIC_DATA_SOURCES.md`](docs/PUBLIC_DATA_SOURCES.md). It links public
-repositories in science, health, engineering, climate, economics, society,
-transportation, geospatial analysis, and knowledge graphs, with access and
-modeling cautions for each area.
-
-1. Place local files under `data/local/`. Git ignores this directory.
-2. Copy the student configuration example.
-
-macOS, Linux, or Git Bash:
+## Running the tests
 
 ```bash
-cp configs/student.toml.example configs/student.toml
+uv run pytest -q                      # everything, including running every notebook
+uv run pytest tests/test_trees.py -q  # one algorithm's tests
+uv run ruff check src tests scripts   # lint
 ```
 
-Windows PowerShell:
+The full run executes every notebook from a clean kernel, so it takes several minutes. The tests in `tests/` cover, for each algorithm:
 
-```powershell
-Copy-Item configs/student.toml.example configs/student.toml
+- hand-computable examples with known answers (for example a split chosen by hand, or a least-squares fit on exact data);
+- core computations such as gradients, impurity, distances and probabilities;
+- invalid inputs and use before fitting, which raise `ValueError` and `RuntimeError`;
+- output shapes and contracts;
+- determinism with a fixed `random_state`;
+- agreement with scikit-learn.
+
+GitHub Actions (`.github/workflows/quality.yml`) runs on every push to `main` and every pull request. It does a locked install, sets up the kernel, runs ruff, builds the package, runs the full test suite including the notebooks, and runs an end-to-end smoke test.
+
+## Running the notebooks and examples
+
+**Project notebooks** are in [`notebooks/`](notebooks/). Open the repository folder in VS Code, open a notebook, select the **DSM Project** kernel, then choose **Restart and Run All**. Every notebook finds the repository root on its own, so it runs from either the root or `notebooks/`. To run one from the command line:
+
+```bash
+uv run jupyter execute --inplace notebooks/04-trees-and-random-forest.ipynb
 ```
 
-3. Edit `configs/student.toml` with the dataset path, identifier, feature
-   columns, task targets, metrics, and split rule.
-4. Adapt `src/dsm_project/data/csv_adapter.py` or write a new adapter and
-   register it explicitly in `src/dsm_project/data/registry.py`.
-5. Add a small public, deidentified, or constructed fixture under
-   `data/fixtures/` so CI can test schema and transformations without private
-   data or credentials.
-6. Add tests for missing fields, duplicate identifiers, invalid values, and
-   leakage boundaries before training.
+On Windows, set `$env:PYTHONUTF8 = "1"` first so that degree signs and other symbols are saved correctly.
 
-Never commit credentials, `.env`, private data, restricted data, or large raw
-files. If data live in a database or object store, commit retrieval code and
-metadata—not secret keys or an unauthorized copy. Read [`data/README.md`](data/README.md)
-and [`SECURITY.md`](SECURITY.md) before opening the first data pull request.
+**Course examples** are in [`examples/`](examples/). They are the course template's worked examples on synthetic data, not our project work, and they run the same way. `uv run dsm-project verify` checks the package's reference data and model paths from the command line.
 
-## 5. Implement algorithms as production code
+## Notebook and algorithm map
 
-Read [`STUDENT_IMPLEMENTATION_GUIDE.md`](STUDENT_IMPLEMENTATION_GUIDE.md) before
-writing an estimator. Student-owned algorithms belong in:
+Every required algorithm is used in at least one notebook. "Student" means our implementation in `src/dsm_project/algorithms/student/`; scikit-learn appears only as a reference comparison.
+
+| Notebook | Question | Student algorithms | Data |
+| --- | --- | --- | --- |
+| [01 Linear regression](notebooks/01-linear-regression-batted-ball-distance.ipynb) | How far will a batted ball travel, and what does a linear model need to capture a curved relationship? | Linear regression (least squares, polynomial and physics features) | Batted balls |
+| [02 Logistic regression](notebooks/02-logistic-regression-hit-probability.ipynb) | How likely is a ball in play to become a hit, and what must a linear boundary add to find the sweet spot? | Logistic regression | Batted balls |
+| [03 K-nearest neighbors](notebooks/03-knn-hit-probability.ipynb) | How well does the hit rate of the most similar past balls predict a new ball? | KNN classifier and regressor; logistic and linear regression as comparisons | Batted balls |
+| [04 Trees and random forest](notebooks/04-trees-and-random-forest.ipynb) | Is one decision tree stable and accurate enough, or do we need a forest? | Classification tree, regression tree, random forest classifier and regressor; KNN, logistic and linear regression as comparisons | Batted balls |
+| [05 AdaBoost](notebooks/05-adaboost-hit-classification.ipynb) | Can a weighted vote of one-question rules separate hits from outs, and what can it not learn? | AdaBoost (SAMME with decision stumps), the additional ensemble; random forest and logistic regression as comparisons | Batted balls |
+| [06 Neural network](notebooks/06-neural-network-hit-probability.ipynb) | Can a small neural network learn the contact-quality surface better than logistic regression? | Neural network (multilayer perceptron); logistic regression as comparison | Batted balls |
+| [07 PCA and k-means](notebooks/07-pca-and-kmeans-pitch-shapes.ipynb) | Do pitch shapes form natural groups, and how do they compare with MLB's pitch types? | PCA, k-means | Pitches |
+| [08 DBSCAN](notebooks/08-dbscan-pitch-density.ipynb) | If density defines the clusters, which pitches form dense families and which are outliers? | DBSCAN; k-means as comparison | Pitches |
+
+| Algorithm | Module | Tests | Notebooks |
+| --- | --- | --- | --- |
+| Linear regression | `linear_regression.py` | `tests/test_linear_regression.py` | 01, 03, 04 |
+| Logistic regression | `logistic.py` | `tests/test_logistic.py` | 02, 03, 04, 05, 06 |
+| K-nearest neighbors | `neighbors.py` | `tests/test_neighbors.py` | 03, 04 |
+| Classification and regression trees | `trees.py` | `tests/test_trees.py` | 04 |
+| Random forest | `forest.py` | `tests/test_forest.py` | 04, 05 |
+| AdaBoost | `boosting.py` | `tests/test_boosting.py` | 05 |
+| Neural network | `neural.py` | `tests/test_neural.py` | 06 |
+| PCA | `pca.py` | `tests/test_pca.py` | 07 |
+| K-means | `kmeans.py` | `tests/test_kmeans.py` | 07, 08 |
+| DBSCAN | `dbscan.py` | `tests/test_dbscan.py` | 08 |
+
+## Package organization
 
 ```text
-src/dsm_project/algorithms/student/
+src/dsm_project/
+├── algorithms/
+│   ├── student/              # our implementations, one file per algorithm family
+│   │   ├── validation.py     # shared input checks used by every estimator
+│   │   ├── linear_regression.py
+│   │   ├── logistic.py
+│   │   ├── neighbors.py
+│   │   ├── trees.py
+│   │   ├── forest.py
+│   │   ├── boosting.py
+│   │   ├── neural.py
+│   │   ├── pca.py
+│   │   ├── kmeans.py
+│   │   └── dbscan.py
+│   └── registry.py           # maps names such as "random_forest_classifier" to classes
+├── data/                     # CSV adapter, schema checks and dataset loaders
+├── config.py                 # reads the dataset configs in configs/
+├── evaluation/, experiments/ # shared metrics and experiment helpers
+└── artifacts/, service/, monitoring/, cli.py   # from the course template (see below)
 ```
 
-For each applicable course algorithm:
+Every estimator follows the same interface as scikit-learn: `fit`, then `predict`, plus `predict_proba` for classifiers and `transform` or `fit_predict` for PCA and the clustering methods. Fitted attributes end in an underscore (for example `feature_importances_`). Invalid inputs raise `ValueError`, and use before fitting raises `RuntimeError`. Estimators are documented with NumPy-style docstrings and type hints. [`src/dsm_project/algorithms/student/README.md`](src/dsm_project/algorithms/student/README.md) describes the shared validation helpers and who wrote each module.
 
-1. Define the mathematical objective, inputs, fitted state, outputs,
-   assumptions, and failure conditions.
-2. Implement a typed and documented class in the student package. Use NumPy-
-   style docstrings.
-3. Add it to `STUDENT_ALGORITHMS` in
-   `src/dsm_project/algorithms/registry.py`.
-4. Test a hand-computable or analytic case.
-5. Test invalid parameters, shape boundaries, use before fitting, numerical
-   behavior, and reproducibility.
-6. Compare with a trusted implementation when objectives and conventions
-   match. A disagreement must be investigated and explained.
-7. Drive the implementation through the configured data and experiment
-   boundaries.
-8. Use a notebook to teach and visualize the evidence, not to hide reusable
-   implementation state.
+A short example: load the batted-ball data, fit our random forest on 2023, and predict hit probabilities for 2024.
 
-The included `BatchLinearRegressor` is the standard to study first. It is a
-transparent exemplar, not permission to copy and rename an implementation.
+```python
+from dsm_project.algorithms import create_student_algorithm
+from dsm_project.config import load_config
+from dsm_project.data import load_project_dataset
 
-## 6. Build self-contained applied case studies
+dataset = load_project_dataset(load_config("configs/statcast_batted_balls.toml"))
+frame = dataset.observations
+features = list(dataset.tasks["classification"].feature_columns)
+train, valid = frame[frame.season == 2023], frame[frame.season == 2024]
 
-Follow the full
-[`notebook case-study standard`](docs/NOTEBOOK_CASE_STUDY_STANDARD.md). The goal
-is an accessible technical article backed by professional package code—not a
-code dump and not an unreviewed production system living in notebook state.
-
-The completed `examples/` notebooks cover the course families and execute in
-CI:
-
-- data and task contracts;
-- linear and logistic regression;
-- support vector machines and kernels;
-- nearest neighbors;
-- trees and ensembles;
-- neural networks;
-- model selection;
-- clustering; and
-- dimensionality reduction.
-
-Create project notebooks under `notebooks/` from
-[`00-guided-case-study-template.ipynb`](notebooks/00-guided-case-study-template.ipynb).
-Each notebook must use data analysis and machine learning to answer one real
-scientific, engineering, social, or operational question on the team's chosen
-data. It may use one algorithm or a justified mixture of algorithms. Students
-must make and defend the data, modeling, metric, diagnostic, and promotion
-choices; the template guides the sequence without supplying those answers.
-
-The notebook must define its question and notation, explain what each important
-code cell is doing and why, interpret evidence in prose, identify failures, and
-reach a bounded conclusion. It must restart successfully from top to bottom.
-Training, validation, API, and monitoring behavior belongs under `src/` or
-`scripts/`; the notebook imports that tested behavior and explains what it
-reveals.
-
-## 7. Work like a software team
-
-Start each coherent change from an issue and a current `main` branch:
-
-```bash
-git switch main
-git pull --ff-only
-git switch -c team/short-purpose
+forest = create_student_algorithm(
+    "random_forest_classifier", n_estimators=50, min_samples_leaf=20, max_features=2, random_state=438
+)
+forest.fit(train[features].to_numpy(float), train["hit"].to_numpy())
+print(forest.predict_proba(valid[features].to_numpy(float))[:3, 1])  # P(hit) for three balls
 ```
 
-Make the smallest coherent change, run focused tests while working, then run
-the complete local gate:
+The classes can also be imported directly, for example `from dsm_project.algorithms.student.forest import ForestClassifier`.
 
-```bash
-uv run ruff check src tests scripts
-uv run pytest -q
-uv build
-git status
-```
+**Layout note.** We kept the course template's layout (one file per algorithm under `algorithms/student/`, notebooks in `notebooks/`) rather than subpackages, so that teammates rarely edited the same file. The template's API service, model-artifact, monitoring and Docker files are left in place and still pass their tests, but our notebooks don't depend on them.
 
-Stage only files you understand:
+## Data sources and licenses
 
-```bash
-git add PATHS-YOU-INTEND-TO-COMMIT
-git commit -m "Describe the completed behavior"
-git push -u origin team/short-purpose
-```
+All project notebooks use **MLB Statcast** data from the 2023, 2024 and 2025 regular seasons, published by MLB Advanced Media through [Baseball Savant](https://baseballsavant.mlb.com).
 
-Open a pull request, link the issue with `Closes #NUMBER`, complete the provided
-checklist, and request a teammate review. The author explains the mathematics
-and evidence; the reviewer checks scientific meaning, leakage, interfaces,
-tests, security, and operational consequences. Merge only after CI and review
-pass. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full contract.
+| Table | Rows | One row | Used in |
+| --- | --- | --- | --- |
+| [`data/statcast/batted_balls.csv`](data/statcast/batted_balls.csv) | 30,000 (10,000 per season) | A ball put in play: exit velocity, launch angle, `pull_angle`; targets `hit` and `distance` | 01–06 |
+| [`data/statcast/pitches.csv`](data/statcast/pitches.csv) | 30,000 (10,000 per season) | A pitch: release speed, spin rate, arm-side break, induced vertical break; MLB's `pitch_type` kept only for evaluation | 07–08 |
 
-## 8. Exercise the production path
+- **License and permission.** Used with permission from MLB Advanced Media (granted March 2, 2026) for this course project only. The data remains MLB Advanced Media's property.
+- **Download.** Nothing to download: the two sampled tables are committed, and the notebooks and CI use them directly. The full source file (every regular-season pitch, 1,993,150 rows, about 1.4 GB) was scraped with the R package `baseballr` and is not committed. [`data/README.md`](data/README.md) explains how to obtain it and rebuild the tables with `scripts/build_statcast_tables.py`, which gives byte-identical output (seed 438).
+- **Privacy.** The data describes on-field events in public games. Player IDs are MLB's public IDs and are never used as features.
 
-The reference commands make the software behavior visible:
+[`docs/DATASET_CARD.md`](docs/DATASET_CARD.md) has the full provenance, schema, sampling, leakage checks and limitations.
 
-```bash
-# Train and save a versioned example artifact.
-uv run dsm-project train-example
+## How we evaluate
 
-# Start the API with that artifact.
-uv run dsm-project serve
-```
+- **Split by season, never at random:** fit on 2023, choose hyperparameters and compare models on 2024, report 2025 once at the end. Every ball or pitch from one game stays on one side of the split, and the test season is genuinely unseen.
+- **Leakage controls.** Outcome fields and MLB's own expected-statistics columns are dropped by the build script, and `tests/test_statcast_data.py` checks that they are absent. `distance` is never a feature for `hit`.
+- **Metrics that fit the question.** Log loss (primary), Brier score, ROC AUC and calibration plots for hit probability, because only about a third of balls in play are hits and accuracy alone would mislead. RMSE and MAE in feet for distance. Silhouette, adjusted Rand index against MLB's labels (used only for evaluation), stability and noise share for clustering.
+- **Uncertainty.** Bootstrap intervals that resample whole games as well as single rows, and paired bootstraps for differences between models.
+- **Subgroups.** Batter or pitcher handedness, batted-ball direction, launch-angle bands and pitch type.
 
-Open <http://127.0.0.1:8000> while the server is running. Useful interfaces are:
+## Known limitations
 
-- `GET /health`: service and loaded-model identity;
-- `GET /model`: artifact metadata;
-- `POST /predict`: validated inference requests; and
-- `GET /docs`: generated interactive API documentation.
+- **`pull_angle` is recorded after the play.** It comes from Statcast's hit coordinates, where the ball was fielded or landed. The batted-ball models are therefore retrospective descriptions of recorded balls in play, not predictions at the moment of contact. Notebooks 03 and 04 measure how much it adds; a model meant for use at contact should drop it and be re-validated.
+- **Missing context.** Hits also depend on fielder positioning, park dimensions, weather and runner speed, none of which are features. The models measure contact quality, not a player's skill or worth, and must not be used alone for personnel decisions.
+- **Drift.** The hit rate on balls in play fell from 33.2% (2023) to 31.6% (2024) and 31.9% (2025), and 2025 includes exit velocities above anything in 2023. Tree models cannot extrapolate beyond the training range.
+- **Samples, not full seasons.** 10,000 rows per season (about 9% of balls in play and 1.5% of pitches) is enough for these methods but too few to model individual players.
+- **Separate tuning.** Each notebook tuned its own models, so cross-notebook comparisons are context rather than a single controlled model-selection experiment.
+- **Pitch clusters are exploratory.** Neither k-means nor DBSCAN recovers MLB's nine pitch types, and MLB's labels are themselves model-assisted classifications rather than ground truth.
+- **Scope.** Results describe MLB in 2023–2025, after the 2023 rule changes, and may not carry over to other seasons or leagues.
 
-Stop the server with `Ctrl+C`. The final project must replace or extend this
-reference behavior so it serves the declared user and a reviewed student model.
+## Team and contributions
 
-When Docker is available:
+| Member | Built |
+| --- | --- |
+| [@bl88-code](https://github.com/bl88-code) | Shared validation and package setup, linear regression, logistic regression, DBSCAN, AdaBoost, the Statcast data pipeline and dataset card, notebook CI, notebooks 01, 02, 05 and 08 |
+| [@as656-jpg](https://github.com/as656-jpg) | Decision trees, random forest, k-nearest neighbors, notebooks 03 and 04 |
+| [@mj4cohen](https://github.com/mj4cohen) | PCA, k-means, the neural network and their documentation, notebooks 06 and 07 |
 
-```bash
-docker compose up --build
-```
-
-This creates the same service in an isolated container. The GitHub container
-workflow verifies that a clean image starts and satisfies the health contract.
-
-## 9. Promote evidence, not merely a high score
-
-Professional model selection separates at least three roles:
-
-- training data fit candidate parameters;
-- validation or cross-validation evidence guides design and selection; and
-- final test data estimate performance once after the procedure is frozen.
-
-Retain baselines and losing candidates. Report uncertainty, meaningful slices,
-failure cases, computational cost, and task-appropriate metrics. For
-classification, explain the consequences of each confusion-matrix error; for
-unsupervised work, define stability, reconstruction, density, geometry, or
-scientific utility rather than silently treating hidden labels as training
-targets.
-
-Promote a student model into the API only after its mathematical, unit,
-differential, integration, and review gates pass. Save model identity,
-configuration, feature order, data provenance, metrics, limitations, and a
-rollback target with the artifact.
-
-## 10. Operate and release the product
-
-Complete [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) and
-[`docs/OPERATIONS.md`](docs/OPERATIONS.md). Demonstrate that logs and metrics can
-answer: What failed? For which request? Under which model and data contract?
-What changed? Can the team reproduce and roll back the result?
-
-A version tag such as `v0.1.0` triggers the release workflow only after the
-team is ready. It rebuilds and verifies the project, creates source and wheel
-artifacts with checksums, and publishes a GitHub release.
+Our work went through issues, branches and reviewed pull requests with passing CI. [`docs/TEAM_OWNERSHIP.md`](docs/TEAM_OWNERSHIP.md) records ownership, integration decisions and maintenance responsibilities.
 
 ## Repository map
 
-| Location | Responsibility |
+| Location | Contents |
 | --- | --- |
-| `configs/` | Versioned experiment and data-boundary declarations |
-| `data/local/` | Ignored student data; never committed |
-| `data/fixtures/` | Small CI-safe schema and failure examples |
-| `examples/` | Completed course-topic case studies; reference only |
-| `notebooks/` | Guided, self-contained student case studies on chosen data |
-| `src/dsm_project/data/` | Adapters, validation, provenance, and tasks |
-| `src/dsm_project/algorithms/student/` | Student-authored course algorithms |
-| `src/dsm_project/algorithms/registry.py` | Explicit bridge from student code to the system |
-| `src/dsm_project/experiments/` | Repeatable experiments and trusted references |
-| `src/dsm_project/evaluation/` | Metrics and comparison evidence |
-| `src/dsm_project/artifacts/` | Versioned model save/load contract |
-| `src/dsm_project/service/` | API and minimal analytical client |
-| `src/dsm_project/monitoring/` | Structured operational evidence |
-| `scripts/` | Repeatable setup, training, and system checks |
-| `tests/` | Unit, mathematical, integration, API, notebook, and contract tests |
-| `docs/` | Product, data, model, ownership, decisions, and operations records |
-| `.github/` | Issues, pull requests, dependency updates, CI, containers, and releases |
-
-## Completion standard
-
-Use [`PROJECT_CHECKLIST.md`](PROJECT_CHECKLIST.md) as the definition of done and
-[`MILESTONES.md`](MILESTONES.md) as the recommended sequence. A strong project
-is not the one with the most algorithms or highest isolated score. It is the
-one whose mathematical claims, data boundaries, code, evidence, interfaces,
-and operational behavior agree—and can be reproduced and reviewed by someone
-outside the team.
-
-## Common mistakes to avoid
-
-- Running commands outside the repository root.
-- Selecting a global Python kernel instead of **DSM Project**.
-- Committing `data/local/`, credentials, generated artifacts, or `.env`.
-- Implementing reusable behavior only in notebooks.
-- Presenting a scikit-learn call as a student-authored algorithm.
-- Scaling or selecting features before the train/test boundary is established.
-- Repeatedly inspecting the final test set during development.
-- Merging directly to `main` without an issue, review, and passing CI.
-- Reporting one aggregate metric without baselines, uncertainty, slices, or
-  failure analysis.
-- Deploying a model without artifact identity, logs, monitoring, or rollback.
-
-If setup fails, include the command, complete error, operating system,
-`uv --version`, `uv run python --version`, and `uv run python -c "import sys;
-print(sys.executable)"` in a bug issue. Do not solve environment problems by
-installing unrelated packages globally.
+| `notebooks/` | The eight project case studies (00 is the course's blank template) |
+| `src/dsm_project/algorithms/student/` | Our algorithm implementations |
+| `tests/` | Unit, reference-comparison, notebook and repository tests |
+| `data/statcast/`, `configs/` | The committed data samples and their dataset configs |
+| `scripts/` | Data build script, setup and smoke tests |
+| `docs/` | Dataset card, team ownership and other project records |
+| `examples/` | The course template's worked examples (reference only) |
+| `.github/workflows/` | CI (`quality.yml`), container system test and release workflows |

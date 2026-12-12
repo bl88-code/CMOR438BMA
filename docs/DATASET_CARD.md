@@ -29,7 +29,7 @@ Two scikit-learn datasets from the team's first plan are still in the package bu
 - **Pitches:** pitches of the nine types with at least 30,000 pitches across the three seasons are kept: four-seam fastball (FF), sinker (SI), cutter (FC), slider (SL), sweeper (ST), curveball (CU), knuckle curve (KC), changeup (CH) and splitter (FS). Rarer types are dropped. So are the under 1% of pitches missing velocity, spin or movement. 10,000 are drawn at random from each season.
 - **Sampling:** simple random sampling within each season with seed 438. Each sample is about 9% of a season's eligible batted balls and 1.5% of its pitches, so the samples represent each season as a whole but not any one player in detail.
 - **Dependence:** rows from the same game, batter or pitcher are related. Notebooks split by season (train 2023, validate 2024, test 2025), so no game appears on both sides of a split.
-- **Boundaries:** every feature is measured at the moment of release or contact, before the outcome is known.
+- **Boundaries:** every pitch feature is measured at release, and exit velocity and launch angle are measured at contact. `spray_angle` and `pull_angle` are the exception: they come from the hit coordinates (`hc_x`, `hc_y`), where the ball was fielded or landed, so they are known only after the play. Batted-ball models that use `pull_angle` are retrospective.
 
 ## Schema and measurement
 
