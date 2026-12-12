@@ -42,7 +42,7 @@ We implemented the course's machine-learning algorithms ourselves as a tested Py
 
 **Batted-ball distance on 2025** ([notebook 01](notebooks/01-linear-regression-batted-ball-distance.ipynb)): the selected polynomial linear model has an RMSE of 29.4 ft, against 135.2 ft for predicting the mean and 98.5 ft for a plain straight-line fit. On 2024 validation, the regression tree and forest in [notebook 04](notebooks/04-trees-and-random-forest.ipynb) reach 15.7 ft and 13.7 ft.
 
-**Pitch shapes on 2025** ([notebooks 07](notebooks/07-pca-and-kmeans-pitch-shapes.ipynb) and [08](notebooks/08-dbscan-pitch-density.ipynb)): pitch shapes do not split into MLB's nine pitch types. K-means picks two broad families (adjusted Rand index 0.261 against MLB's labels). DBSCAN finds the same two dense cores and labels about 23% of pitches as noise, mostly curveballs, changeups, splitters and sweepers.
+**Pitch shapes on 2025** ([notebooks 07](notebooks/07-pca-and-kmeans-pitch-shapes.ipynb) and [08](notebooks/08-dbscan-pitch-density.ipynb)): pitch shapes do not split into MLB's nine pitch types. K-means picks two broad families (adjusted Rand index 0.261 against MLB's labels). DBSCAN at its selected setting puts most pitches in one giant cluster, with curveballs as a small separate island, and labels about 23% as noise. At a stricter setting it separates two dense cores (four-seam fastballs with sinkers, and sliders with cutters) and labels about half of all pitches as noise, mostly curveballs, changeups, splitters and sweepers.
 
 ## Installation
 
