@@ -70,7 +70,7 @@ The team owns these decisions and checks jointly.
 
 **Evidence used.** @bl88-code raised the wording on review of notebook 03 (#53). The notebooks then measured what the feature adds. Notebook 04, for example, refits the forest on speed and angle alone and gets a validation log loss of 0.430, against 0.369 with direction; notebook 03 reports the same kind of speed-and-angle-only comparison for KNN.
 
-**Resulting contract.** Every batted-ball notebook states that its model is retrospective and reports the speed-and-angle-only result. @bl88-code corrected notebooks 01, 02 and 05 (#57) and the dataset card and README (#61). A model meant for use at contact must drop `pull_angle` and be re-validated, including a fresh test evaluation.
+**Resulting contract.** Every batted-ball notebook states that its model is retrospective, and notebooks 03 and 04 report a speed-and-angle-only comparison. @bl88-code corrected notebooks 01, 02 and 05 (#57) and the dataset card and README (#61). A model meant for use at contact must drop `pull_angle` and be re-validated, including a fresh test evaluation.
 
 ### 3. From scikit-learn sample data to Statcast, and from random splits to season splits (#24, #41)
 
@@ -78,7 +78,7 @@ The team owns these decisions and checks jointly.
 
 **Evidence used.** Rows from the same game, batter and pitcher are dependent (`docs/DATASET_CARD.md`), so a random split can put near-duplicates on both sides. A season split keeps every game on one side and also exposes drift: the hit rate on balls in play was 33.2% in 2023, 31.6% in 2024 and 31.9% in 2025.
 
-**Resulting contract.** Train 2023, validate 2024, test 2025 scored once, with game-level bootstrap intervals. The two scikit-learn datasets remain in the package for the course examples only.
+**Resulting contract.** Train 2023, validate 2024, test 2025 scored once, with game-level bootstrap intervals. The two scikit-learn datasets remain in `project_datasets.py` and are tested, but no notebook uses them.
 
 ## Maintenance responsibility
 
